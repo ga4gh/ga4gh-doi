@@ -58,6 +58,7 @@ def upload_standards(file: UploadFile = File(...)):
         repo = DBFunctions(session)
         repo.insert(batch)
         for standard in standards:
+            standard.batch_id = batch.id
             repo.insert(standard)
 
     return {"batch_id": batch.doi_batch_id, "standards_count": len(standards)}
@@ -154,11 +155,14 @@ def approve_standards_batch_email(batch_id: str, approver_email: str = None):
             try:
                 standards = csv_text_to_standards(batch.csv or "")
                 for standard in standards:
-                    standard.batch_id = uuid.UUID(batch.doi_batch_id)
+                    standard.batch_id = batch.id
                     standard.submitted_at = batch.submitted_at
                     standard.registrant = batch.deposited_by
                     repo.insert(standard)
-                    record_minted_doi(repo, standard.doi, batch, approver_email)
+                    record_minted_doi(
+                        repo, standard.doi, batch, approver_email,
+                        resource_url=standard.resource_url, title=standard.title,
+                    )
             except Exception as exc:
                 raise HTTPException(status_code=500, detail=f"Failed to record minted standards: {exc}") from exc
 
@@ -301,9 +305,12 @@ def approve_posted_content_batch_email(batch_id: str, approver_email: str = None
             try:
                 posted_content_rows = csv_text_to_posted_content(batch.csv or "")
                 for posted_content in posted_content_rows:
-                    posted_content.batch_id = uuid.UUID(batch.doi_batch_id)
+                    posted_content.batch_id = batch.id
                     repo.insert(posted_content)
-                    record_minted_doi(repo, posted_content.doi, batch, approver_email)
+                    record_minted_doi(
+                        repo, posted_content.doi, batch, approver_email,
+                        resource_url=posted_content.resource, title=posted_content.title,
+                    )
             except Exception as exc:
                 raise HTTPException(status_code=500, detail=f"Failed to record minted posted content: {exc}") from exc
 
@@ -342,6 +349,50 @@ def reject_posted_content_batch_email(batch_id: str):
 @router.get("/doi/{doi_type}")
 def get_doi_by_type(doi_type: str):
     return fetch_by_field_json(Doi, "doi_type", doi_type)
+
+
+DOI_TYPE_MODELS = {
+    "standard": Standard,
+    "conference": Conference,
+    "articles": Article,
+    "grants": Grant,
+    "posted_content": PostedContent,
+    "reports_papers": ReportWorkingPaper,
+}
+
+
+def _resolve_doi_record(repo, field_name, value):
+    """Look up a Doi row by an arbitrary field (doi, resource_url, ...), then use
+    its doi_type to fetch the matching row from that type's own table."""
+    doi_record = repo.get_one_by_field(Doi, field_name, value)
+    if not doi_record:
+        raise HTTPException(status_code=404, detail="DOI not found")
+
+    model_class = DOI_TYPE_MODELS.get(doi_record.doi_type)
+    if model_class is None:
+        raise HTTPException(status_code=500, detail=f"Unknown doi_type: {doi_record.doi_type}")
+
+    rows = repo.get_all_by_field(model_class, "doi", doi_record.doi)
+    if not rows:
+        raise HTTPException(status_code=404, detail=f"No {doi_record.doi_type} record found for DOI {doi_record.doi}")
+
+    return rows[0]
+
+
+@router.get("/doi-by-resource-url")
+def get_doi_by_resource_url(resource_url: str):
+    with get_session() as session:
+        repo = DBFunctions(session)
+        return _resolve_doi_record(repo, "resource_url", resource_url)
+
+
+@router.get("/doi/{doi:path}")
+def get_doi_info(doi: str):
+    """Resolve a DOI to its full metadata: look it up in the dois table, then use
+    its doi_type to fetch the matching row from that type's own table."""
+    with get_session() as session:
+        repo = DBFunctions(session)
+        return _resolve_doi_record(repo, "doi", doi)
 
 
 def _get_all_route(model_class):

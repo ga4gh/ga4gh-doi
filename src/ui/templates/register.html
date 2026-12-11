@@ -11,6 +11,7 @@
   <label><span class="label-text">Organization <button type="button" class="info-icon" data-tooltip="Organization the registrant belongs to." aria-label="More info about Organization">i</button></span> <input type="text" name="registrant_organization" data-sample="GA4GH" required /></label>
   <label><span class="label-text">Email <button type="button" class="info-icon" data-tooltip="Contact email address of the registrant." aria-label="More info about Email">i</button></span> <input type="email" name="registrant_email" data-sample="name@example.org" required /></label>
   <label><span class="label-text">Phone Number <button type="button" class="info-icon" data-tooltip="Contact phone number of the registrant." aria-label="More info about Phone Number">i</button></span> <input type="tel" name="registrant_phone" data-sample="+1 555 123 4567" required /></label>
+  <label><span class="label-text">Resource URL <button type="button" class="info-icon" data-tooltip="Public URL where the registered content can be accessed." aria-label="More info about Resource URL">i</button></span> <input type="url" name="resource_url" data-sample="https://example.org/resource" required /></label>
 
   <h3 class="span-2">DOI Type</h3>
   <label class="span-2">
@@ -31,7 +32,6 @@
     <label><span class="label-text">Title <button type="button" class="info-icon" data-tooltip="Full title of the standard document." aria-label="More info about Title">i</button></span> <input type="text" name="title" data-sample="Sample Standard Title" disabled required /></label>
     <label><span class="label-text">Abstract Title <button type="button" class="info-icon" data-tooltip="Optional title for the abstract." aria-label="More info about Abstract Title">i</button></span> <input type="text" name="abstract_title" data-sample="Abstract" disabled /></label>
     <label class="span-2"><span class="label-text">Abstract <button type="button" class="info-icon" data-tooltip="Optional abstract describing the standard." aria-label="More info about Abstract">i</button></span> <textarea name="abstract" rows="3" data-sample="Brief summary of the standard." disabled></textarea></label>
-    <label><span class="label-text">Resource URL <button type="button" class="info-icon" data-tooltip="Public URL where the standard can be accessed." aria-label="More info about Resource URL">i</button></span> <input type="url" name="resource_url" data-sample="https://example.org/standard" disabled required /></label>
     <label><span class="label-text">Publish Date <button type="button" class="info-icon" data-tooltip="Date and time the standard was published." aria-label="More info about Publish Date">i</button></span> <input type="datetime-local" name="publish_date" data-sample="2024-01-01T00:00" disabled required /></label>
     <label><span class="label-text">Item Number <button type="button" class="info-icon" data-tooltip="Sequential number identifying this item, if applicable." aria-label="More info about Item Number">i</button></span> <input type="number" name="item_number" data-sample="1" disabled /></label>
     <label><span class="label-text">Publisher Place <button type="button" class="info-icon" data-tooltip="City and country of the publisher." aria-label="More info about Publisher Place">i</button></span> <input type="text" name="publisher_place" data-sample="Toronto, Canada" disabled required /></label>
@@ -77,7 +77,6 @@
   <div class="doi-fields" data-doi-type="conference" hidden>
     <h3 class="span-2">Conference</h3>
     <label><span class="label-text">DOI <button type="button" class="info-icon" data-tooltip="Digital Object Identifier to register for this conference proceedings entry." aria-label="More info about DOI">i</button></span> <input type="text" name="doi" data-sample="10.5281/example.conf" disabled /></label>
-    <label><span class="label-text">Resource URL <button type="button" class="info-icon" data-tooltip="Public URL where the proceedings can be accessed." aria-label="More info about Resource URL">i</button></span> <input type="url" name="resource_url" data-sample="https://example.org/proceedings" disabled /></label>
     <label><span class="label-text">Given Name <button type="button" class="info-icon" data-tooltip="Given (first) name of the author or editor." aria-label="More info about Given Name">i</button></span> <input type="text" name="given_name" data-sample="Jane" disabled /></label>
     <label><span class="label-text">Surname <button type="button" class="info-icon" data-tooltip="Surname (last name) of the author or editor." aria-label="More info about Surname">i</button></span> <input type="text" name="surname" data-sample="Doe" disabled /></label>
     <label><span class="label-text">Conference Name <button type="button" class="info-icon" data-tooltip="Full name of the conference." aria-label="More info about Conference Name">i</button></span> <input type="text" name="conference_name" data-sample="Sample Conference on Genomics" disabled /></label>
@@ -206,7 +205,7 @@
 </form>
 
 <section id="standards-queue-section" class="queue-section" data-queue-for="standards">
-  <h3>Queue</h3>
+  <h3>Queue <span id="standards-queue-count" class="queue-count">0 queued</span></h3>
   <div class="table-wrap">
     <table id="standards-queue-table">
       <thead>
@@ -227,7 +226,7 @@
 </section>
 
 <section id="posted-content-queue-section" class="queue-section" data-queue-for="posted-content" hidden>
-  <h3>Queue</h3>
+  <h3>Queue <span id="posted-content-queue-count" class="queue-count">0 queued</span></h3>
   <div class="table-wrap">
     <table id="posted-content-queue-table">
       <thead>

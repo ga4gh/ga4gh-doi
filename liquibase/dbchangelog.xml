@@ -224,4 +224,37 @@
             <column name="posted_content_type" type="TEXT"/>
         </addColumn>
     </changeSet>
+    <changeSet author="cchen" id="1780584785863-9">
+        <sql>ALTER TABLE standards ADD COLUMN is_current BOOLEAN NOT NULL DEFAULT true</sql>
+        <sql>ALTER TABLE standards ADD COLUMN contributors JSONB</sql>
+        <sql>ALTER TABLE posted_content ADD COLUMN is_current BOOLEAN NOT NULL DEFAULT true</sql>
+        <sql>ALTER TABLE standards DROP COLUMN batch_id</sql>
+        <sql>ALTER TABLE standards ADD COLUMN batch_id INT REFERENCES batch(id)</sql>
+        <sql>ALTER TABLE posted_content DROP COLUMN batch_id</sql>
+        <sql>ALTER TABLE posted_content ADD COLUMN batch_id INT REFERENCES batch(id)</sql>
+        <sql>ALTER TABLE dois ADD COLUMN resource_url TEXT</sql>
+        <sql>ALTER TABLE dois ADD COLUMN title TEXT</sql>
+
+        <createIndex tableName="standards" indexName="idx_standards_batch_id">
+            <column name="batch_id"/>
+        </createIndex>
+        <createIndex tableName="posted_content" indexName="idx_posted_content_batch_id">
+            <column name="batch_id"/>
+        </createIndex>
+        <createIndex tableName="dois" indexName="idx_dois_doi">
+            <column name="doi"/>
+        </createIndex>
+        <createIndex tableName="dois" indexName="idx_dois_doi_type">
+            <column name="doi_type"/>
+        </createIndex>
+        <createIndex tableName="batch" indexName="idx_batch_doi_batch_id">
+            <column name="doi_batch_id"/>
+        </createIndex>
+        <createIndex tableName="standards" indexName="idx_standards_doi">
+            <column name="doi"/>
+        </createIndex>
+        <createIndex tableName="posted_content" indexName="idx_posted_content_doi">
+            <column name="doi"/>
+        </createIndex>
+    </changeSet>
 </databaseChangeLog>

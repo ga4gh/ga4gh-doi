@@ -471,6 +471,13 @@ main:has(.table-page) {
   font-weight: 700;
 }
 
+.queue-count {
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--color-text-muted, #666);
+  margin-left: 0.4rem;
+}
+
 /* Column (not row) so each button keeps its full aspect-ratio-driven
    width instead of being flex-shrunk to fit a narrow row. */
 .queue-actions {

@@ -5,7 +5,7 @@ from typing import List, Optional
 import uuid
 
 from pydantic import BaseModel
-from sqlalchemy import Integer, String, Boolean, DateTime, Text, Date, Numeric, JSON
+from sqlalchemy import Integer, String, Boolean, DateTime, Text, Date, Numeric, JSON, ForeignKey
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -34,6 +34,8 @@ class Doi(Base):
     doi_type: Mapped[Optional[str]] = mapped_column(doi_type_enum)
     status: Mapped[Optional[str]] = mapped_column(status_enum)
     successful: Mapped[Optional[bool]] = mapped_column(Boolean, default=False)
+    resource_url: Mapped[Optional[str]] = mapped_column(Text)
+    title: Mapped[Optional[str]] = mapped_column(Text)
     created_by: Mapped[Optional[str]] = mapped_column(Text)
     created_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=datetime.now)
     updated_by: Mapped[Optional[str]] = mapped_column(Text)
@@ -50,6 +52,8 @@ class DoiRequest(BaseModel):
     doi_type: DoiType
     status: Status = Status.PENDING
     successful: bool = False
+    resource_url: str = ""
+    title: str = ""
 
 
 class Standard(Base):
@@ -73,7 +77,8 @@ class Standard(Base):
     abstract: Mapped[Optional[str]] = mapped_column(Text)
     authors: Mapped[Optional[str]] = mapped_column(Text)  # human-readable, comma-separated full names
     email_address: Mapped[Optional[str]] = mapped_column(Text)
-    batch_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True))
+    batch_id: Mapped[Optional[int]] = mapped_column(ForeignKey("batch.id"))
+    is_current: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     submitted_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
     created_by: Mapped[Optional[str]] = mapped_column(Text)
     created_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=datetime.now)
@@ -97,7 +102,7 @@ class StandardRequest(BaseModel):
     organization: str
     title: str
     email_address: str
-    batch_id: Optional[uuid.UUID] = None
+    batch_id: Optional[int] = None
 
 
 class StandardRowInput(BaseModel):
@@ -270,8 +275,9 @@ class PostedContent(Base):
     funders: Mapped[Optional[list]] = mapped_column(JSON)  # unused for now, reserved for a future fundref pass
     program: Mapped[Optional[str]] = mapped_column(Text)  # unused for now, reserved for a future AccessIndicators pass
     resource: Mapped[Optional[str]] = mapped_column(Text)
-    citations: Mapped[Optional[list]] = mapped_column(JSON)  # [{key, doi, unstructured_citation}]
-    batch_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True))
+    citations: Mapped[Optional[list]] = mapped_column(JSON)
+    batch_id: Mapped[Optional[int]] = mapped_column(ForeignKey("batch.id"))
+    is_current: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
 
 class PostedContentRowInput(BaseModel):

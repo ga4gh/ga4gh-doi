@@ -3,7 +3,9 @@ const standardsTypeSelect = document.getElementById("doi-type-select");
 const standardsSection = document.querySelector('.doi-fields[data-doi-type="standards"]');
 const registrantNameField = document.querySelector('[name="registrant_name"]');
 const registrantEmailField = document.querySelector('[name="registrant_email"]');
+const resourceUrlField = document.querySelector('[name="resource_url"]');
 const queueBody = document.querySelector("#standards-queue-table tbody");
+const queueCount = document.getElementById("standards-queue-count");
 const submitSpinner = document.getElementById("register-submit-spinner");
 const uploadButton = document.getElementById("standards-upload-btn");
 const uploadInput = document.getElementById("standards-upload-input");
@@ -38,13 +40,31 @@ function collectStandardsRow() {
     values.std_designator = `${designatorPrefix}_${values.std_designator}`;
   }
 
+  const resourceUrl = fieldValue(resourceUrlField);
+  if (!resourceUrl) {
+    missing.push(resourceUrlField.name);
+  }
+  values.resource_url = resourceUrl;
+
   return { values, missing };
 }
 
 function resetStandardsFields() {
   standardsSection.querySelectorAll("[data-sample]").forEach(armSampleField);
+  armSampleField(resourceUrlField);
   contributorRowsContainer.innerHTML = "";
   stdDesignatorPrefix.value = "";
+}
+
+function updateQueueCount() {
+  queueCount.textContent = `${standardsQueue.length} queued`;
+}
+
+function clearStandardsQueue() {
+  standardsQueue.length = 0;
+  queueBody.innerHTML = "";
+  uploadedCsvText = null;
+  updateQueueCount();
 }
 
 function renderQueueRow(title, resourceUrl) {
@@ -67,6 +87,7 @@ function handleAddStandard() {
   uploadedCsvText = null;
   standardsQueue.push(values);
   renderQueueRow(values.title, values.resource_url);
+  updateQueueCount();
   resetStandardsFields();
 }
 
@@ -116,6 +137,7 @@ function handleCsvUpload(file) {
     dataRows.forEach((cells) => {
       renderQueueRow(cells[titleIndex] || "", cells[resourceIndex] || "");
     });
+    queueCount.textContent = `${dataRows.length} queued`;
 
     uploadedCsvText = reader.result;
   };
@@ -173,9 +195,7 @@ async function handleSubmitStandards() {
     submitSpinner.hidden = true;
     alert(`Submitted batch ${result.batch_id}.`);
 
-    standardsQueue.length = 0;
-    queueBody.innerHTML = "";
-    uploadedCsvText = null;
+    clearStandardsQueue();
     uploadInput.value = "";
   } catch (error) {
     submitSpinner.hidden = true;
@@ -199,5 +219,16 @@ registerForm.addEventListener("submit", (event) => {
     handleAddStandard();
   } else {
     handleSubmitStandards();
+  }
+});
+
+// A page restored from the browser's back/forward cache (bfcache) keeps its old JS
+// state instead of re-running this script, so a queue left over from before
+// navigating away would otherwise resurface and get resubmitted.
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) {
+    clearStandardsQueue();
+    uploadInput.value = "";
+    resetStandardsFields();
   }
 });

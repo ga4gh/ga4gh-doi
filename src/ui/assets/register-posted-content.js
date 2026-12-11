@@ -5,6 +5,7 @@ const postedContentTypeField = postedContentSection.querySelector('[name="posted
 const postedContentRegistrantNameField = document.querySelector('[name="registrant_name"]');
 const postedContentRegistrantEmailField = document.querySelector('[name="registrant_email"]');
 const postedContentQueueBody = document.querySelector("#posted-content-queue-table tbody");
+const postedContentQueueCount = document.getElementById("posted-content-queue-count");
 const postedContentSubmitSpinner = document.getElementById("register-submit-spinner");
 const postedContentUploadButton = document.getElementById("posted-content-upload-btn");
 const postedContentUploadInput = document.getElementById("posted-content-upload-input");
@@ -116,6 +117,17 @@ function resetPostedContentFields() {
   postedContentTypeField.value = "preprint";
 }
 
+function updatePostedContentQueueCount() {
+  postedContentQueueCount.textContent = `${postedContentQueue.length} queued`;
+}
+
+function clearPostedContentQueue() {
+  postedContentQueue.length = 0;
+  postedContentQueueBody.innerHTML = "";
+  uploadedPostedContentCsvText = null;
+  updatePostedContentQueueCount();
+}
+
 function renderPostedContentQueueRow(title, resourceUrl) {
   const row = document.createElement("tr");
   const titleCell = document.createElement("td");
@@ -136,6 +148,7 @@ function handleAddPostedContent() {
   uploadedPostedContentCsvText = null;
   postedContentQueue.push(values);
   renderPostedContentQueueRow(values.title, values.resource_url);
+  updatePostedContentQueueCount();
   resetPostedContentFields();
 }
 
@@ -219,6 +232,7 @@ function handlePostedContentCsvUpload(file) {
     dataRows.forEach((cells) => {
       renderPostedContentQueueRow(cells[titleIndex] || "", cells[resourceIndex] || "");
     });
+    postedContentQueueCount.textContent = `${dataRows.length} queued`;
 
     uploadedPostedContentCsvText = reader.result;
   };
@@ -274,9 +288,7 @@ async function handleSubmitPostedContent() {
     const result = await response.json();
     alert(`Submitted batch ${result.batch_id}.`);
 
-    postedContentQueue.length = 0;
-    postedContentQueueBody.innerHTML = "";
-    uploadedPostedContentCsvText = null;
+    clearPostedContentQueue();
     postedContentUploadInput.value = "";
   } catch (error) {
     alert(`Submission failed: ${error.message}`);
@@ -299,5 +311,16 @@ postedContentRegisterForm.addEventListener("submit", (event) => {
     handleAddPostedContent();
   } else {
     handleSubmitPostedContent();
+  }
+});
+
+// A page restored from the browser's back/forward cache (bfcache) keeps its old JS
+// state instead of re-running this script, so a queue left over from before
+// navigating away would otherwise resurface and get resubmitted.
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) {
+    clearPostedContentQueue();
+    postedContentUploadInput.value = "";
+    resetPostedContentFields();
   }
 });

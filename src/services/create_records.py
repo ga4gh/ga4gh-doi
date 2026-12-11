@@ -37,6 +37,8 @@ class CreateRecords:
             doi_type=None,
             status=None,
             successful=False,
+            resource_url="",
+            title="",
             created_by="",
             created_at=datetime.now(),
             updated_by="",
@@ -63,6 +65,7 @@ class CreateRecords:
             authors=format_authors(read_optional_cell(df, j, "<contributors>")),
             email_address=str(df["<email_address>"].iloc[0]),
             batch_id=None,
+            is_current=True,
         )
 
     def create_article():
@@ -142,6 +145,7 @@ class CreateRecords:
             resource=str(df["<resource>"][j]),
             citations=read_json_cell(df, j, "<citations>", []),
             batch_id=None,
+            is_current=True,
         )
 
     def create_report():
