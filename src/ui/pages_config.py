@@ -4,11 +4,11 @@ NAV_TABS = [
     {"label": "Home", "href": "/"},
     {"label": "Register", "href": "/pages/register.html"},
     {"label": "Standards", "href": "/pages/standards.html"},
-    {"label": "Conference", "href": "/pages/conference.html"},
-    {"label": "Articles", "href": "/pages/articles.html"},
-    {"label": "Grants", "href": "/pages/grants.html"},
+    #{"label": "Conference", "href": "/pages/conference.html"},
+    #{"label": "Articles", "href": "/pages/articles.html"},
+    #{"label": "Grants", "href": "/pages/grants.html"},
     {"label": "Posted Content", "href": "/pages/posted-content.html"},
-    {"label": "Reports", "href": "/pages/reports.html"},
+    #{"label": "Reports", "href": "/pages/reports.html"},
 ]
 
 TABLE_PAGES = {

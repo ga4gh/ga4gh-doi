@@ -50,12 +50,14 @@ def convert_csv_or_400(csv_text, converter=convert_csv_text_to_xml):
     return result
 
 
-def record_minted_doi(repo, doi_value, batch, approver_email):
+def record_minted_doi(repo, doi_value, batch, approver_email, resource_url=None, title=None):
     """Insert a `dois` row for a DOI minted via Crossref.
 
     doi_value: the minted DOI. batch: the Batch it belongs to, used for
     doi_batch_id and doi_type. approver_email: the reviewer who approved it,
-    stored as both approver and approver_email.
+    stored as both approver and approver_email. resource_url/title: copied from
+    the type-specific record so GET /doi-by-resource-url can resolve a DOI
+    without knowing which type table it lives in.
     """
     doi_record = CreateRecords.create_doi()
     doi_record.doi = doi_value
@@ -65,6 +67,8 @@ def record_minted_doi(repo, doi_value, batch, approver_email):
     doi_record.doi_type = batch.doi_type
     doi_record.status = Status.APPROVED
     doi_record.successful = True
+    doi_record.resource_url = resource_url
+    doi_record.title = title
     repo.insert(doi_record)
 
 
