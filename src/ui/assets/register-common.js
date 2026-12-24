@@ -52,6 +52,38 @@ function parseCsv(text) {
   return rows.filter((cells) => cells.length > 1 || cells[0] !== "");
 }
 
+// Shared queue state/rendering for a register form's "Add" list, used by every
+// doi_type's register-*.js (standards, posted content). A row is just
+// {title, resourceUrl} for display purposes - the full submitted payload lives
+// separately in each doi_type's own queue array, which this controller wraps.
+function createQueueController(queue, queueBody, queueCountEl) {
+  function updateCount() {
+    queueCountEl.textContent = `${queue.length} queued`;
+  }
+
+  function setCount(count) {
+    queueCountEl.textContent = `${count} queued`;
+  }
+
+  function renderRow(title, resourceUrl) {
+    const row = document.createElement("tr");
+    const titleCell = document.createElement("td");
+    titleCell.textContent = title;
+    const resourceCell = document.createElement("td");
+    resourceCell.textContent = resourceUrl;
+    row.append(titleCell, resourceCell);
+    queueBody.appendChild(row);
+  }
+
+  function clear() {
+    queue.length = 0;
+    queueBody.innerHTML = "";
+    updateCount();
+  }
+
+  return { updateCount, setCount, renderRow, clear };
+}
+
 function isValidUrl(value) {
   try {
     new URL(value);

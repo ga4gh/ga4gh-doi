@@ -1,7 +1,6 @@
 import io
-import uuid
 import pandas as pd
-from src.services.csv_functions import read_json_cell, read_optional_cell
+from src.services.csv_functions import POSTED_CONTENT_TYPES, read_json_cell, read_optional_cell, read_optional_int
 from src.services.suffix_generator import generateSuffix
 from src.services.create_records import CreateRecords
 from datetime import datetime
@@ -88,13 +87,11 @@ def _run_csv_to_xml(inputfile, outputfile, schema_version, extra_xmlns, doi_type
 
     rowop = ''
     records = []
-    batch_uuid = uuid.uuid4()
 
     for j in range(len(df)):
         xml_part, record = row_builder(df, j)
         rowop += xml_part
         if record is not None:
-            record.batch_id = batch_uuid
             records.append(record)
 
     entireop = entireop + rowop + "</body>\n</doi_batch>"
@@ -206,6 +203,30 @@ def _citation_list_xml(citations):
     return ('<citation_list>\n' + entries_xml + '</citation_list>\n') if entries_xml else ""
 
 
+def _relations_xml(relations):
+    """Build the optional <rel:program name="relations"> block from a list of
+    {relation_type, identifier_type, doi} dicts - e.g. linking a preprint to its
+    eventual published version via relation_type "isPreprintOf"/"hasPreprint"."""
+    if not relations:
+        return ""
+
+    entries_xml = ""
+    for relation in relations:
+        identifier = relation.get("doi", "")
+        if not identifier:
+            continue
+        relation_type = relation.get("relation_type") or "isPreprintOf"
+        identifier_type = relation.get("identifier_type") or "doi"
+        entries_xml += (
+            '<related_item>\n'
+            '<rel:intra_work_relation relationship-type="' + _xml_escape(relation_type) + '" identifier-type="' + _xml_escape(identifier_type) + '">'
+            + _xml_escape(identifier) + '</rel:intra_work_relation>\n'
+            '</related_item>\n'
+        )
+
+    return ('<rel:program name="relations">\n' + entries_xml + '</rel:program>\n') if entries_xml else ""
+
+
 def _date_block_xml(tag, date):
     """Build a <tag><month>/<day>/<year></tag> block (approval_date, posted_date, acceptance_date)."""
     return '<' + tag + '>\n'\
@@ -240,6 +261,14 @@ def addStandard(df, j):
     standard = CreateRecords.create_standard(df, j, doi_value, publish_date)
     std_designator = _xml_escape(df["<std_designator>"][j])
     contributors = read_json_cell(df, j, "<contributors>", [])
+
+    item_number = read_optional_int(df, j, "<item_number>")
+    item_number_xml = (
+        '<publisher_item>\n'
+        '<item_number item_number_type="designation">' + _xml_escape(item_number) + '</item_number>\n'
+        '</publisher_item>\n'
+    ) if item_number is not None else ""
+
     xml = '<standard>\n'\
           '<standard_metadata language="en">\n'\
           '<contributors>\n'\
@@ -264,6 +293,7 @@ def addStandard(df, j):
           '<standards_body_name>'+ _xml_escape(df["<standards_body_name>"][j]) +'</standards_body_name>\n'\
           '<standards_body_acronym>'+ _xml_escape(df["<standards_body_acronym>"][j]) +'</standards_body_acronym>\n'\
           '</standards_body>\n'\
+          + item_number_xml +\
           '<doi_data>\n'\
           '<doi>' + _xml_escape(doi_value) + '</doi>\n'\
           '<resource>'+ _xml_escape(df["<resource>"][j]) +'</resource>\n'\
@@ -298,6 +328,7 @@ POSTED_CONTENT_SCHEMA_VERSION = "5.4.0"
 POSTED_CONTENT_EXTRA_XMLNS = (
     ' xmlns:jats="http://www.ncbi.nlm.nih.gov/JATS1"'
     ' xmlns:fr="http://www.crossref.org/fundref.xsd"'
+    ' xmlns:rel="http://www.crossref.org/relations.xsd"'
     ' xmlns:mml="http://www.w3.org/1998/Math/MathML"'
 )
 
@@ -306,6 +337,10 @@ def addPostedContent(df, j):
     if str(df["<posted_month>"][j]) == "nan" or str(df["<posted_day>"][j]) == "nan"\
             or str(df["<posted_year>"][j]) == "nan" or str(df["<resource>"][j]) == "nan":
         return "", None
+
+    posted_content_type = read_optional_cell(df, j, "<posted_content_type>") or "preprint"
+    if posted_content_type not in POSTED_CONTENT_TYPES:
+        raise ValueError(f"Invalid posted_content_type: {posted_content_type!r} (must be one of {POSTED_CONTENT_TYPES})")
 
     doi_value = _resolve_doi_value(df, j)
     posted_date = datetime(int(df["<posted_year>"][j]), int(df["<posted_month>"][j]), int(df["<posted_day>"][j]))
@@ -328,10 +363,10 @@ def addPostedContent(df, j):
 
     acceptance_date_xml = _date_block_xml("acceptance_date", acceptance_date) if acceptance_date is not None else ""
 
-    posted_content_type = read_optional_cell(df, j, "<posted_content_type>") or "preprint"
     contributors = read_json_cell(df, j, "<contributors>", [])
     institution = read_json_cell(df, j, "<institution>", {})
     citations = read_json_cell(df, j, "<citations>", [])
+    relations = read_json_cell(df, j, "<relations>", [])
 
     xml = '<posted_content type="' + _xml_escape(posted_content_type) + '">\n'\
           + group_title_xml +\
@@ -344,7 +379,9 @@ def addPostedContent(df, j):
           '</titles>\n'\
           + _date_block_xml("posted_date", posted_date)\
           + acceptance_date_xml\
-          + _institution_block_xml(institution) +\
+          + _institution_block_xml(institution)\
+          + _abstract_xml(df, j)\
+          + _relations_xml(relations) +\
           '<doi_data>\n'\
           '<doi>' + _xml_escape(doi_value) + '</doi>\n'\
           '<resource>' + _xml_escape(df["<resource>"][j]) + '</resource>\n'\

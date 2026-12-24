@@ -18,11 +18,15 @@ STANDARDS_CSV_COLUMNS = [
     "resource", "email_address", "doi_batch_id", "timestamp",
 ]
 
+# The only values the Crossref 5.3.1/5.4.0 schema allows for posted_content@type.
+POSTED_CONTENT_TYPES = ["preprint", "working_paper", "letter", "dissertation", "report", "review", "other"]
+
 POSTED_CONTENT_CSV_COLUMNS = [
     "posted_month", "posted_day", "posted_year",
     "acceptance_month", "acceptance_day", "acceptance_year",
     "doi", "group_title", "title", "original_language_title", "original_language_title_lang",
-    "posted_content_type", "contributors", "institution", "citations",
+    "posted_content_type", "contributors", "institution", "abstract_title", "abstract",
+    "citations", "relations",
     "resource", "depositor_name", "registrant", "email_address", "doi_batch_id", "timestamp",
 ]
 
@@ -33,6 +37,13 @@ def read_optional_cell(df, j, column):
         return ""
     value = df[column][j]
     return "" if str(value) == "nan" else str(value)
+
+
+def read_optional_int(df, j, column):
+    """Read an optional CSV cell as an int, returning None if empty (pandas reads a
+    column with any blank rows as float64, so a filled cell may come through as "1.0")."""
+    raw = read_optional_cell(df, j, column)
+    return int(float(raw)) if raw else None
 
 
 def read_json_cell(df, j, column, default):
@@ -151,6 +162,9 @@ def build_posted_content_csv(rows: List[PostedContentRowInput], batch_id: str, n
             except ValueError as exc:
                 raise ValueError(f"Invalid acceptance date: {row.acceptance_date!r}") from exc
 
+        if row.posted_content_type not in POSTED_CONTENT_TYPES:
+            raise ValueError(f"Invalid posted_content_type: {row.posted_content_type!r} (must be one of {POSTED_CONTENT_TYPES})")
+
         contributors = _non_empty_contributors(row.contributors)
 
         values = {
@@ -168,7 +182,10 @@ def build_posted_content_csv(rows: List[PostedContentRowInput], batch_id: str, n
             "posted_content_type": row.posted_content_type,
             "contributors": json.dumps(contributors) if contributors else "",
             "institution": json.dumps(row.institution) if row.institution else "",
+            "abstract_title": row.abstract_title,
+            "abstract": row.abstract,
             "citations": json.dumps(row.citations) if row.citations else "",
+            "relations": json.dumps(row.relations) if row.relations else "",
             "resource": row.resource_url,
             "depositor_name": row.depositor_name,
             "registrant": row.registrant,

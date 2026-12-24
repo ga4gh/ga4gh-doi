@@ -5,11 +5,11 @@ from typing import List, Optional
 import uuid
 
 from pydantic import BaseModel
-from sqlalchemy import Integer, String, Boolean, DateTime, Text, Date, Numeric, JSON
+from sqlalchemy import Integer, String, Boolean, DateTime, Text, Date, Numeric, JSON, ForeignKey
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
-from src.models.batch import Base, DoiType, doi_type_enum
+from src.models.batch import Base, doi_type_enum
 from sqlalchemy.dialects.postgresql import ENUM as PgEnum
 
 status_enum = PgEnum('Pending', 'Approved', 'Rejected', name='status_enum', create_type=False)
@@ -34,22 +34,12 @@ class Doi(Base):
     doi_type: Mapped[Optional[str]] = mapped_column(doi_type_enum)
     status: Mapped[Optional[str]] = mapped_column(status_enum)
     successful: Mapped[Optional[bool]] = mapped_column(Boolean, default=False)
+    resource_url: Mapped[Optional[str]] = mapped_column(Text)
+    title: Mapped[Optional[str]] = mapped_column(Text)
     created_by: Mapped[Optional[str]] = mapped_column(Text)
     created_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=datetime.now)
     updated_by: Mapped[Optional[str]] = mapped_column(Text)
     updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=datetime.now)
-
-
-class DoiRequest(BaseModel):
-    doi: str
-    doi_batch_id: str
-    approver: str
-    approver_email: str
-    person_responsible: str
-    person_responsible_email: str
-    doi_type: DoiType
-    status: Status = Status.PENDING
-    successful: bool = False
 
 
 class Standard(Base):
@@ -73,31 +63,14 @@ class Standard(Base):
     abstract: Mapped[Optional[str]] = mapped_column(Text)
     authors: Mapped[Optional[str]] = mapped_column(Text)  # human-readable, comma-separated full names
     email_address: Mapped[Optional[str]] = mapped_column(Text)
-    batch_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True))
+    batch_id: Mapped[Optional[int]] = mapped_column(ForeignKey("batch.id"))
+    is_current: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     submitted_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
     created_by: Mapped[Optional[str]] = mapped_column(Text)
     created_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=datetime.now)
     updated_by: Mapped[Optional[str]] = mapped_column(Text)
     updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=datetime.now)
     version: Mapped[Optional[int]] = mapped_column(Integer)
-
-
-class StandardRequest(BaseModel):
-    doi: str
-    resource_url: str
-    publish_date: datetime
-    item_number: Optional[int] = None
-    publisher_place: str
-    std_designator: str
-    standards_body_acronym: str
-    depositor_name: Optional[str] = None
-    registrant: str
-    publisher_name: str
-    standards_body_name: str
-    organization: str
-    title: str
-    email_address: str
-    batch_id: Optional[uuid.UUID] = None
 
 
 class StandardRowInput(BaseModel):
@@ -153,30 +126,6 @@ class Conference(Base):
     batch_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True))
 
 
-class ConferenceRequest(BaseModel):
-    doi: str
-    resource_url: str
-    given_name: str
-    surname: str
-    conference_name: str
-    conference_theme: str
-    conference_acronym: str
-    conference_sponsor: str
-    conference_number: int
-    conference_location: str
-    conference_start_date: datetime
-    conference_end_date: datetime
-    proceedings_title: str
-    proceedings_subject: str
-    publisher_name: str
-    publisher_place: str
-    publication_year: int
-    isbn: str
-    timestamp: datetime
-    resource: str
-    batch_id: Optional[uuid.UUID] = None
-
-
 class Article(Base):
     __tablename__ = "articles"
 
@@ -194,22 +143,6 @@ class Article(Base):
     pages: Mapped[Optional[int]] = mapped_column(Integer)
     resource: Mapped[Optional[str]] = mapped_column(Text)
     batch_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True))
-
-
-class ArticleRequest(BaseModel):
-    doi: str
-    full_title: str
-    abbrev_title: str
-    issn: str
-    coden: str
-    publication_date: datetime
-    journal_volume: int
-    journal_issue: int
-    article_title: str
-    contributors: List[dict]
-    pages: int
-    resource: str
-    batch_id: Optional[uuid.UUID] = None
 
 
 class Grant(Base):
@@ -234,25 +167,6 @@ class Grant(Base):
     batch_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True))
 
 
-class GrantRequest(BaseModel):
-    doi: str
-    project_title: str
-    recipients: List[dict]
-    description: str
-    statement: str
-    identifier: str
-    award_amount: Decimal
-    award_number: Decimal
-    funding_amount: Decimal
-    funder_name: str
-    funder_id: str
-    funding_scheme: str
-    start_date: datetime
-    end_date: datetime
-    resource: str
-    batch_id: Optional[uuid.UUID] = None
-
-
 class PostedContent(Base):
     __tablename__ = "posted_content"
 
@@ -267,11 +181,15 @@ class PostedContent(Base):
     posted_date: Mapped[Optional[datetime]] = mapped_column(DateTime)
     acceptance_date: Mapped[Optional[datetime]] = mapped_column(DateTime)
     institution: Mapped[Optional[dict]] = mapped_column(JSON)  # {name, ids: [{type, value}], acronym, place, department}
+    abstract_title: Mapped[Optional[str]] = mapped_column(Text)
+    abstract: Mapped[Optional[str]] = mapped_column(Text)
     funders: Mapped[Optional[list]] = mapped_column(JSON)  # unused for now, reserved for a future fundref pass
     program: Mapped[Optional[str]] = mapped_column(Text)  # unused for now, reserved for a future AccessIndicators pass
     resource: Mapped[Optional[str]] = mapped_column(Text)
-    citations: Mapped[Optional[list]] = mapped_column(JSON)  # [{key, doi, unstructured_citation}]
-    batch_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True))
+    citations: Mapped[Optional[list]] = mapped_column(JSON)
+    relations: Mapped[Optional[list]] = mapped_column(JSON)  # [{relation_type, identifier_type, doi}] - e.g. isPreprintOf
+    batch_id: Mapped[Optional[int]] = mapped_column(ForeignKey("batch.id"))
+    is_current: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
 
 class PostedContentRowInput(BaseModel):
@@ -284,8 +202,11 @@ class PostedContentRowInput(BaseModel):
     institution: dict = {}
     posted_date: str
     acceptance_date: str = ""
+    abstract_title: str = ""
+    abstract: str = ""
     resource_url: str
     citations: List[dict] = []
+    relations: List[dict] = []
     depositor_name: str = ""
     registrant: str
     email_address: str
@@ -314,18 +235,3 @@ class ReportWorkingPaper(Base):
     contract_number: Mapped[Optional[str]] = mapped_column(Text)
     resource: Mapped[Optional[str]] = mapped_column(Text)
     batch_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True))
-
-
-class ReportWorkingPaperRequest(BaseModel):
-    doi: str
-    contributors: List[dict]
-    title: str
-    edition_number: str
-    publication_date: datetime
-    publisher_name: str
-    publisher_place: str
-    institution: List[dict]
-    report_number: str
-    contract_number: str
-    resource: str
-    batch_id: Optional[uuid.UUID] = None
