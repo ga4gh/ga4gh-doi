@@ -257,4 +257,11 @@
             <column name="doi"/>
         </createIndex>
     </changeSet>
+    <changeSet author="cchen" id="1780584785863-10">
+        <addColumn tableName="posted_content">
+            <column name="abstract_title" type="TEXT"/>
+            <column name="abstract" type="TEXT"/>
+            <column name="relations" type="JSONB"/>
+        </addColumn>
+    </changeSet>
 </databaseChangeLog>

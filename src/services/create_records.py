@@ -2,7 +2,7 @@ from datetime import datetime
 
 from src.models.batch import Batch
 from src.models.doi import Doi, Standard, Article, Conference, Grant, PostedContent, ReportWorkingPaper
-from src.services.csv_functions import format_authors, read_json_cell, read_optional_cell
+from src.services.csv_functions import format_authors, read_json_cell, read_optional_cell, read_optional_int
 
 
 class CreateRecords:
@@ -50,7 +50,7 @@ class CreateRecords:
             doi=doi_value,
             resource_url=str(df["<resource>"][j]),
             published_date=publish_date,
-            item_number=None,
+            item_number=read_optional_int(df, j, "<item_number>"),
             publisher_place=str(df["<publisher_place>"][j]),
             std_designator=str(df["<std_designator>"][j]),
             standards_body_acronym=str(df["<standards_body_acronym>"][j]),
@@ -142,8 +142,11 @@ class CreateRecords:
             posted_date=posted_date,
             acceptance_date=acceptance_date,
             institution=read_json_cell(df, j, "<institution>", {}),
+            abstract_title=read_optional_cell(df, j, "<abstract_title>"),
+            abstract=read_optional_cell(df, j, "<abstract>"),
             resource=str(df["<resource>"][j]),
             citations=read_json_cell(df, j, "<citations>", []),
+            relations=read_json_cell(df, j, "<relations>", []),
             batch_id=None,
             is_current=True,
         )

@@ -4,6 +4,7 @@ const postedContentSection = document.querySelector('.doi-fields[data-doi-type="
 const postedContentTypeField = postedContentSection.querySelector('[name="posted_content_type"]');
 const postedContentRegistrantNameField = document.querySelector('[name="registrant_name"]');
 const postedContentRegistrantEmailField = document.querySelector('[name="registrant_email"]');
+const postedContentResourceUrlField = document.querySelector('[name="resource_url"]');
 const postedContentQueueBody = document.querySelector("#posted-content-queue-table tbody");
 const postedContentQueueCount = document.getElementById("posted-content-queue-count");
 const postedContentSubmitSpinner = document.getElementById("register-submit-spinner");
@@ -15,9 +16,13 @@ const postedContentContributorRemove = document.getElementById("posted-content-c
 const postedContentCitationRows = document.getElementById("posted-content-citation-rows");
 const postedContentCitationAdd = document.getElementById("posted-content-citation-add");
 const postedContentCitationRemove = document.getElementById("posted-content-citation-remove");
+const postedContentRelationRows = document.getElementById("posted-content-relation-rows");
+const postedContentRelationAdd = document.getElementById("posted-content-relation-add");
+const postedContentRelationRemove = document.getElementById("posted-content-relation-remove");
 
 const postedContentQueue = [];
 let uploadedPostedContentCsvText = null;
+const postedContentQueueController = createQueueController(postedContentQueue, postedContentQueueBody, postedContentQueueCount);
 
 // Crossref's schema only strictly requires a surname, but GA4GH's own policy for
 // posted content requires first name, last name, and affiliation for every contributor.
@@ -55,6 +60,42 @@ function collectCitations(container) {
 postedContentCitationAdd.addEventListener("click", () => addCitationRow(postedContentCitationRows));
 postedContentCitationRemove.addEventListener("click", () => removeLastCitationRow(postedContentCitationRows));
 
+// Crossref's valid posted_content@type values (5.3.1/5.4.0 schema) - mirrors
+// POSTED_CONTENT_TYPES in src/services/csv_functions.py.
+const POSTED_CONTENT_TYPES = ["preprint", "working_paper", "letter", "dissertation", "report", "review", "other"];
+
+function addRelationRow(container) {
+  const row = document.createElement("div");
+  row.className = "contributor-row";
+  row.innerHTML = `
+    <label>Relation Type
+      <select class="relation-type">
+        <option value="isPreprintOf" selected>Is Preprint Of</option>
+        <option value="hasPreprint">Has Preprint</option>
+      </select>
+    </label>
+    <label>Related DOI <input type="text" class="relation-doi" /></label>
+  `;
+  container.appendChild(row);
+}
+
+function removeLastRelationRow(container) {
+  container.lastElementChild?.remove();
+}
+
+function collectRelations(container) {
+  return Array.from(container.children)
+    .map((row) => ({
+      relation_type: row.querySelector(".relation-type").value,
+      identifier_type: "doi",
+      doi: row.querySelector(".relation-doi").value.trim(),
+    }))
+    .filter((relation) => relation.doi);
+}
+
+postedContentRelationAdd.addEventListener("click", () => addRelationRow(postedContentRelationRows));
+postedContentRelationRemove.addEventListener("click", () => removeLastRelationRow(postedContentRelationRows));
+
 function buildInstitution(values) {
   const name = values.institution_name || "";
   const ror = values.institution_ror || "";
@@ -86,6 +127,18 @@ function collectPostedContentRow() {
     values[field.name] = value;
   });
 
+  const resourceUrl = fieldValue(postedContentResourceUrlField);
+  if (!resourceUrl) {
+    missing.push(postedContentResourceUrlField.name);
+  }
+  values.resource_url = resourceUrl;
+
+  const emailAddress = fieldValue(postedContentRegistrantEmailField);
+  if (!emailAddress) {
+    missing.push("email_address");
+  }
+  values.email_address = emailAddress;
+
   values.posted_content_type = postedContentTypeField.value || "preprint";
   values.institution = buildInstitution(values);
   // Crossref allows an institution with no name as long as it has an ID (e.g. ROR)
@@ -106,36 +159,23 @@ function collectPostedContentRow() {
   missing.push(...validateContributorRows(postedContentContributorRows, POSTED_CONTENT_REQUIRED_CONTRIBUTOR_FIELDS));
 
   values.citations = collectCitations(postedContentCitationRows);
+  values.relations = collectRelations(postedContentRelationRows);
 
   return { values, missing };
 }
 
 function resetPostedContentFields() {
   postedContentSection.querySelectorAll("[data-sample]").forEach(armSampleField);
+  armSampleField(postedContentResourceUrlField);
   postedContentContributorRows.innerHTML = "";
   postedContentCitationRows.innerHTML = "";
+  postedContentRelationRows.innerHTML = "";
   postedContentTypeField.value = "preprint";
 }
 
-function updatePostedContentQueueCount() {
-  postedContentQueueCount.textContent = `${postedContentQueue.length} queued`;
-}
-
 function clearPostedContentQueue() {
-  postedContentQueue.length = 0;
-  postedContentQueueBody.innerHTML = "";
+  postedContentQueueController.clear();
   uploadedPostedContentCsvText = null;
-  updatePostedContentQueueCount();
-}
-
-function renderPostedContentQueueRow(title, resourceUrl) {
-  const row = document.createElement("tr");
-  const titleCell = document.createElement("td");
-  titleCell.textContent = title;
-  const resourceCell = document.createElement("td");
-  resourceCell.textContent = resourceUrl;
-  row.append(titleCell, resourceCell);
-  postedContentQueueBody.appendChild(row);
 }
 
 function handleAddPostedContent() {
@@ -147,8 +187,8 @@ function handleAddPostedContent() {
 
   uploadedPostedContentCsvText = null;
   postedContentQueue.push(values);
-  renderPostedContentQueueRow(values.title, values.resource_url);
-  updatePostedContentQueueCount();
+  postedContentQueueController.renderRow(values.title, values.resource_url);
+  postedContentQueueController.updateCount();
   resetPostedContentFields();
 }
 
@@ -167,8 +207,15 @@ const POSTED_CONTENT_CSV_VALIDATION = {
   urlFields: [["<resource>", "Resource URL"]],
   emailFields: [["<email_address>", "Email Address"]],
   nonEmptyJsonListFields: [["<contributors>", "Contributors"]],
-  jsonListFields: [["<citations>", "Citations"]],
+  jsonListFields: [["<citations>", "Citations"], ["<relations>", "Related Works"]],
   customValidators: [
+    // posted_content_type must be one of the values Crossref's schema allows.
+    (get) => {
+      const type = get("<posted_content_type>") || "preprint";
+      return POSTED_CONTENT_TYPES.includes(type)
+        ? null
+        : `Posted Content Type must be one of: ${POSTED_CONTENT_TYPES.join(", ")}`;
+    },
     // Each contributor needs first/last/affiliation (see POSTED_CONTENT_REQUIRED_CONTRIBUTOR_FIELDS above).
     (get) => {
       let contributors;
@@ -230,9 +277,9 @@ function handlePostedContentCsvUpload(file) {
     postedContentQueue.length = 0;
     postedContentQueueBody.innerHTML = "";
     dataRows.forEach((cells) => {
-      renderPostedContentQueueRow(cells[titleIndex] || "", cells[resourceIndex] || "");
+      postedContentQueueController.renderRow(cells[titleIndex] || "", cells[resourceIndex] || "");
     });
-    postedContentQueueCount.textContent = `${dataRows.length} queued`;
+    postedContentQueueController.setCount(dataRows.length);
 
     uploadedPostedContentCsvText = reader.result;
   };

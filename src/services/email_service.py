@@ -27,7 +27,11 @@ APP_BASE_URL = os.getenv("APP_BASE_URL", "http://localhost:8000")
 REGISTRATION_EMAIL_RECIPIENTS = [
     # test recipient for development
     "chen.chen@ga4gh.org",
-    "chen.chen@ga4gh.org",
+]
+
+GA4GH_STAFF_EMAILS = [
+    "website@ga4gh.org",
+    "ga4gh-tech-team@ga4gh.org",
 ]
 
 REGISTRATION_EMAIL_TITLE = "New {doi_type_label} DOI Registration - {batch_id}"
@@ -111,6 +115,23 @@ def send_success_email(to_email: str, batch_id: str) -> None:
     subject = f"DOI Submission Approved - {batch_id}"
     html_body = f"<p>Your DOI submission (batch {batch_id}) has been approved.</p>"
     _send_email(recipients=[to_email], subject=subject, html_body=html_body)
+
+
+def send_doi_to_staff(batch_id: str, dois: list) -> None:
+    subject = f"New DOIs Registered - {batch_id}"
+    items = "".join(
+        "<li>"
+        f"<strong>Title:</strong> {doi['title']}<br/>"
+        f"<strong>Resource URL:</strong> {doi['resource_url']}<br/>"
+        f"<strong>DOI:</strong> https://doi.org/{doi['doi']}"
+        "</li>"
+        for doi in dois
+    )
+    html_body = (
+        f"<p>Batch {batch_id} has been approved and submitted to Crossref. "
+        f"The following DOIs were registered:</p><ul>{items}</ul>"
+    )
+    _send_email(recipients=GA4GH_STAFF_EMAILS, subject=subject, html_body=html_body)
 
 
 def send_submission_failed_email(depositor_email: str, approver_email: str, batch_id: str, details: str = "") -> None:

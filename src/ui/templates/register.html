@@ -8,12 +8,10 @@
 <form data-form="register">
   <h3 class="span-2">Registrant</h3>
   <label><span class="label-text">Name <button type="button" class="info-icon" data-tooltip="Full name of the person registering this DOI." aria-label="More info about Name">i</button></span> <input type="text" name="registrant_name" data-sample="Jane Doe" required /></label>
-  <label><span class="label-text">Organization <button type="button" class="info-icon" data-tooltip="Organization the registrant belongs to." aria-label="More info about Organization">i</button></span> <input type="text" name="registrant_organization" data-sample="GA4GH" required /></label>
   <label><span class="label-text">Email <button type="button" class="info-icon" data-tooltip="Contact email address of the registrant." aria-label="More info about Email">i</button></span> <input type="email" name="registrant_email" data-sample="name@example.org" required /></label>
-  <label><span class="label-text">Phone Number <button type="button" class="info-icon" data-tooltip="Contact phone number of the registrant." aria-label="More info about Phone Number">i</button></span> <input type="tel" name="registrant_phone" data-sample="+1 555 123 4567" required /></label>
-  <label><span class="label-text">Resource URL <button type="button" class="info-icon" data-tooltip="Public URL where the registered content can be accessed." aria-label="More info about Resource URL">i</button></span> <input type="url" name="resource_url" data-sample="https://example.org/resource" required /></label>
 
-  <h3 class="span-2">DOI Type</h3>
+  <h3 class="span-2">DOI Metadata</h3>
+  <label><span class="label-text">Resource URL <button type="button" class="info-icon" data-tooltip="Public URL where the registered content can be accessed." aria-label="More info about Resource URL">i</button></span> <input type="url" name="resource_url" data-sample="https://example.org/resource" required /></label>
   <label class="span-2">
     <span class="label-text">Select DOI Type <button type="button" class="info-icon" data-tooltip="Choose the kind of resource you want to register a DOI for." aria-label="More info about DOI Type">i</button></span>
     <select id="doi-type-select" name="doi_type" required>
@@ -32,7 +30,7 @@
     <label><span class="label-text">Title <button type="button" class="info-icon" data-tooltip="Full title of the standard document." aria-label="More info about Title">i</button></span> <input type="text" name="title" data-sample="Sample Standard Title" disabled required /></label>
     <label><span class="label-text">Abstract Title <button type="button" class="info-icon" data-tooltip="Optional title for the abstract." aria-label="More info about Abstract Title">i</button></span> <input type="text" name="abstract_title" data-sample="Abstract" disabled /></label>
     <label class="span-2"><span class="label-text">Abstract <button type="button" class="info-icon" data-tooltip="Optional abstract describing the standard." aria-label="More info about Abstract">i</button></span> <textarea name="abstract" rows="3" data-sample="Brief summary of the standard." disabled></textarea></label>
-    <label><span class="label-text">Publish Date <button type="button" class="info-icon" data-tooltip="Date and time the standard was published." aria-label="More info about Publish Date">i</button></span> <input type="datetime-local" name="publish_date" data-sample="2024-01-01T00:00" disabled required /></label>
+    <label><span class="label-text">Publish Date <button type="button" class="info-icon" data-tooltip="Date the standard was published." aria-label="More info about Publish Date">i</button></span> <input type="date" name="publish_date" data-sample="2024-01-01" disabled required /></label>
     <label><span class="label-text">Item Number <button type="button" class="info-icon" data-tooltip="Sequential number identifying this item, if applicable." aria-label="More info about Item Number">i</button></span> <input type="number" name="item_number" data-sample="1" disabled /></label>
     <label><span class="label-text">Publisher Place <button type="button" class="info-icon" data-tooltip="City and country of the publisher." aria-label="More info about Publisher Place">i</button></span> <input type="text" name="publisher_place" data-sample="Toronto, Canada" disabled required /></label>
     <label><span class="label-text">Standard Designator <button type="button" class="info-icon" data-tooltip="Originating group acronym plus a document name, e.g. TECH_DOI." aria-label="More info about Standard Designator">i</button></span>
@@ -144,22 +142,24 @@
     <label><span class="label-text">Posted Content Type <button type="button" class="info-icon" data-tooltip="The kind of posted content being registered." aria-label="More info about Posted Content Type">i</button></span>
       <select name="posted_content_type" disabled>
         <option value="preprint" selected>Preprint</option>
-        <option value="reviewed-preprint">Reviewed Preprint</option>
+        <option value="working_paper">Working Paper</option>
         <option value="letter">Letter</option>
         <option value="dissertation">Dissertation</option>
+        <option value="report">Report</option>
+        <option value="review">Review</option>
         <option value="other">Other</option>
       </select>
     </label>
-    <label><span class="label-text">Resource URL <button type="button" class="info-icon" data-tooltip="Public URL where the posted content can be accessed." aria-label="More info about Resource URL">i</button></span> <input type="url" name="resource_url" data-sample="https://example.org/preprint" disabled required /></label>
-    <label><span class="label-text">Posted Date <button type="button" class="info-icon" data-tooltip="Date the content was first posted." aria-label="More info about Posted Date">i</button></span> <input type="datetime-local" name="posted_date" data-sample="2024-01-01T00:00" disabled required /></label>
-    <label><span class="label-text">Acceptance Date <button type="button" class="info-icon" data-tooltip="Optional date the content was accepted." aria-label="More info about Acceptance Date">i</button></span> <input type="datetime-local" name="acceptance_date" data-sample="2024-01-15T00:00" disabled /></label>
+    <label><span class="label-text">Posted Date <button type="button" class="info-icon" data-tooltip="Date the content was first posted." aria-label="More info about Posted Date">i</button></span> <input type="date" name="posted_date" data-sample="2024-01-01" disabled required /></label>
+    <label><span class="label-text">Acceptance Date <button type="button" class="info-icon" data-tooltip="Optional date the content was accepted." aria-label="More info about Acceptance Date">i</button></span> <input type="date" name="acceptance_date" data-sample="2024-01-15" disabled /></label>
+    <label><span class="label-text">Abstract Title <button type="button" class="info-icon" data-tooltip="Optional title for the abstract." aria-label="More info about Abstract Title">i</button></span> <input type="text" name="abstract_title" data-sample="Abstract" disabled /></label>
+    <label class="span-2"><span class="label-text">Abstract <button type="button" class="info-icon" data-tooltip="Optional abstract describing the posted content." aria-label="More info about Abstract">i</button></span> <textarea name="abstract" rows="3" data-sample="Brief summary of the posted content." disabled></textarea></label>
     <label><span class="label-text">Depositor Name <button type="button" class="info-icon" data-tooltip="Name of the person depositing this metadata." aria-label="More info about Depositor Name">i</button></span> <input type="text" name="depositor_name" data-sample="Jane Doe" disabled /></label>
     <label><span class="label-text">Registrant <button type="button" class="info-icon" data-tooltip="Organization registering this DOI." aria-label="More info about Registrant">i</button></span> <input type="text" name="registrant" data-sample="GA4GH" disabled required /></label>
-    <label><span class="label-text">Email Address <button type="button" class="info-icon" data-tooltip="Contact email address for this submission." aria-label="More info about Email Address">i</button></span> <input type="email" name="email_address" data-sample="name@example.org" disabled required /></label>
 
     <h3 class="span-2">Institution</h3>
     <label><span class="label-text is-required">Institution Name <button type="button" class="info-icon" data-tooltip="Required if any institution information is provided, unless an Institution ROR is given instead." aria-label="More info about Institution Name">i</button></span> <input type="text" name="institution_name" data-sample="GA4GH" disabled /></label>
-    <label><span class="label-text is-required">Institution ROR <button type="button" class="info-icon" data-tooltip="Research Organization Registry identifier. Required if any institution information is provided, unless an Institution Name is given instead." aria-label="More info about Institution ROR">i</button></span> <input type="text" name="institution_ror" data-sample="https://ror.org/02twcfp32" disabled /></label>
+    <label><span class="label-text">Institution ROR <button type="button" class="info-icon" data-tooltip="Research Organization Registry identifier. Required if any institution information is provided, unless an Institution Name is given instead." aria-label="More info about Institution ROR">i</button></span> <input type="text" name="institution_ror" data-sample="https://ror.org/02twcfp32" disabled /></label>
     <label><span class="label-text">Institution Acronym <button type="button" class="info-icon" data-tooltip="Optional acronym for the institution." aria-label="More info about Institution Acronym">i</button></span> <input type="text" name="institution_acronym" data-sample="GA4GH" disabled /></label>
     <label><span class="label-text">Institution Place <button type="button" class="info-icon" data-tooltip="Optional city and country of the institution." aria-label="More info about Institution Place">i</button></span> <input type="text" name="institution_place" data-sample="Geneva, Switzerland" disabled /></label>
     <label><span class="label-text">Institution Department <button type="button" class="info-icon" data-tooltip="Optional department within the institution." aria-label="More info about Institution Department">i</button></span> <input type="text" name="institution_department" data-sample="Data Standards" disabled /></label>
@@ -179,6 +179,15 @@
       <div class="contributors-controls">
         <button type="button" id="posted-content-citation-add" class="ga4gh-btn-dark"><span class="btn-text">+</span></button>
         <button type="button" id="posted-content-citation-remove" class="ga4gh-btn-dark"><span class="btn-text">-</span></button>
+      </div>
+    </div>
+
+    <div class="span-2 contributors-section">
+      <span class="label-text">Related Works <button type="button" class="info-icon" data-tooltip="Optional list of related works, e.g. the eventual published version of a preprint (DOI and relation type)." aria-label="More info about Related Works">i</button></span>
+      <div id="posted-content-relation-rows"></div>
+      <div class="contributors-controls">
+        <button type="button" id="posted-content-relation-add" class="ga4gh-btn-dark"><span class="btn-text">+</span></button>
+        <button type="button" id="posted-content-relation-remove" class="ga4gh-btn-dark"><span class="btn-text">-</span></button>
       </div>
     </div>
   </div>

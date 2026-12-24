@@ -20,6 +20,7 @@ from src.services.csv_to_xml import (
     csv_text_to_standards,
 )
 from src.services.email_service import (
+    send_doi_to_staff,
     send_registration_notification,
     send_rejection_email,
     send_submission_failed_email,
@@ -152,6 +153,7 @@ def approve_standards_batch_email(batch_id: str, approver_email: str = None):
         depositor_email = batch.depositor_email
 
         if successful:
+            minted_dois = []
             try:
                 standards = csv_text_to_standards(batch.csv or "")
                 for standard in standards:
@@ -163,6 +165,11 @@ def approve_standards_batch_email(batch_id: str, approver_email: str = None):
                         repo, standard.doi, batch, approver_email,
                         resource_url=standard.resource_url, title=standard.title,
                     )
+                    minted_dois.append({
+                        "title": standard.title,
+                        "resource_url": standard.resource_url,
+                        "doi": standard.doi,
+                    })
             except Exception as exc:
                 raise HTTPException(status_code=500, detail=f"Failed to record minted standards: {exc}") from exc
 
@@ -177,6 +184,11 @@ def approve_standards_batch_email(batch_id: str, approver_email: str = None):
         send_success_email(depositor_email, batch_id)
     except Exception as exc:
         print("Error sending success email:", exc)
+
+    try:
+        send_doi_to_staff(batch_id, minted_dois)
+    except Exception as exc:
+        print("Error sending DOI notification to staff:", exc)
 
     return f"<p>Batch {batch_id} approved and submitted to Crossref.</p>"
 
@@ -302,6 +314,7 @@ def approve_posted_content_batch_email(batch_id: str, approver_email: str = None
         depositor_email = batch.depositor_email
 
         if successful:
+            minted_dois = []
             try:
                 posted_content_rows = csv_text_to_posted_content(batch.csv or "")
                 for posted_content in posted_content_rows:
@@ -311,6 +324,11 @@ def approve_posted_content_batch_email(batch_id: str, approver_email: str = None
                         repo, posted_content.doi, batch, approver_email,
                         resource_url=posted_content.resource, title=posted_content.title,
                     )
+                    minted_dois.append({
+                        "title": posted_content.title,
+                        "resource_url": posted_content.resource,
+                        "doi": posted_content.doi,
+                    })
             except Exception as exc:
                 raise HTTPException(status_code=500, detail=f"Failed to record minted posted content: {exc}") from exc
 
@@ -325,6 +343,11 @@ def approve_posted_content_batch_email(batch_id: str, approver_email: str = None
         send_success_email(depositor_email, batch_id)
     except Exception as exc:
         print("Error sending success email:", exc)
+
+    try:
+        send_doi_to_staff(batch_id, minted_dois)
+    except Exception as exc:
+        print("Error sending DOI notification to staff:", exc)
 
     return f"<p>Batch {batch_id} approved and submitted to Crossref.</p>"
 

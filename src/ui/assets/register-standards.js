@@ -16,6 +16,7 @@ const stdDesignatorPrefix = document.getElementById("std-designator-prefix");
 
 const standardsQueue = [];
 let uploadedCsvText = null;
+const standardsQueueController = createQueueController(standardsQueue, queueBody, queueCount);
 
 contributorAddButton.addEventListener("click", () => addContributorRow(contributorRowsContainer));
 contributorRemoveButton.addEventListener("click", () => removeLastContributorRow(contributorRowsContainer));
@@ -56,25 +57,9 @@ function resetStandardsFields() {
   stdDesignatorPrefix.value = "";
 }
 
-function updateQueueCount() {
-  queueCount.textContent = `${standardsQueue.length} queued`;
-}
-
 function clearStandardsQueue() {
-  standardsQueue.length = 0;
-  queueBody.innerHTML = "";
+  standardsQueueController.clear();
   uploadedCsvText = null;
-  updateQueueCount();
-}
-
-function renderQueueRow(title, resourceUrl) {
-  const row = document.createElement("tr");
-  const titleCell = document.createElement("td");
-  titleCell.textContent = title;
-  const resourceCell = document.createElement("td");
-  resourceCell.textContent = resourceUrl;
-  row.append(titleCell, resourceCell);
-  queueBody.appendChild(row);
 }
 
 function handleAddStandard() {
@@ -86,8 +71,8 @@ function handleAddStandard() {
 
   uploadedCsvText = null;
   standardsQueue.push(values);
-  renderQueueRow(values.title, values.resource_url);
-  updateQueueCount();
+  standardsQueueController.renderRow(values.title, values.resource_url);
+  standardsQueueController.updateCount();
   resetStandardsFields();
 }
 
@@ -135,9 +120,9 @@ function handleCsvUpload(file) {
     standardsQueue.length = 0;
     queueBody.innerHTML = "";
     dataRows.forEach((cells) => {
-      renderQueueRow(cells[titleIndex] || "", cells[resourceIndex] || "");
+      standardsQueueController.renderRow(cells[titleIndex] || "", cells[resourceIndex] || "");
     });
-    queueCount.textContent = `${dataRows.length} queued`;
+    standardsQueueController.setCount(dataRows.length);
 
     uploadedCsvText = reader.result;
   };
